@@ -1,5 +1,8 @@
 services:
   stockradar:
+    # Prebuilt image from GitHub. Without it (or with `--build`), Compose builds
+    # the image from the Dockerfile in this folder.
+    image: ghcr.io/kasbrot123/stockradar:latest
     build: .
     container_name: stockradar
     restart: unless-stopped

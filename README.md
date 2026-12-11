@@ -147,9 +147,12 @@ After starting, open `http://<server>:8080` (on the same computer:
 
 ### Docker
 
+A ready-made image for x86 and ARM (Raspberry Pi, most NAS) is published at
+`ghcr.io/kasbrot123/stockradar`. You only need the compose file:
+
 ```
-git clone <this repository> stockradar
-cd stockradar
+mkdir stockradar && cd stockradar
+curl -O https://raw.githubusercontent.com/kasbrot123/stockradar/main/docker-compose.yml
 docker compose up -d
 ```
 
@@ -161,9 +164,12 @@ survives updates and `docker compose down`. It is deleted only by
 Update to a new version:
 
 ```
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+To build the image yourself instead, clone the repository and run
+`docker compose up -d --build` in it.
 
 Logs: `docker compose logs -f`
 
@@ -254,3 +260,4 @@ sudo systemctl enable --now stockradar
 - `radar/web.py`: JSON API
 - `radar/static/`: web UI (`index.html`, `app.css`, `app.js`)
 - `Dockerfile`, `docker-compose.yml`: container setup
+- `.github/workflows/docker.yml`: builds and publishes the image on every push to `main`
