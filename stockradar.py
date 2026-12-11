@@ -4,7 +4,7 @@ Stockradar: watches stock prices and sends a message over HTTP when a limit
 is hit. Stocks and limits are managed in a small web UI.
 
 Run:  python stockradar.py
-Then open http://<server>:8080 in the browser.
+Then open http://<server>:7337 in the browser.
 
 Settings are environment variables, see radar/config.py and the README.
 """
@@ -24,13 +24,19 @@ def main():
     # `docker stop` / systemd send SIGTERM: exit right away instead of being killed after a timeout
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
-    db.init()
+    try:
+        db.init()
+    except db.DatabaseError as e:
+        log.error("%s", e)
+        sys.exit(1)
     settings.load()
     db.import_legacy_json_if_empty(config.LEGACY_JSON)
     monitor.start()
 
     if not config.PASSWORD:
         log.warning("STOCKRADAR_PASSWORD is not set: the web UI is open to everyone who can reach it.")
+    elif config.PASSWORD_IS_EXAMPLE:
+        log.warning("STOCKRADAR_PASSWORD is still the example password '%s': please change it.", config.EXAMPLE_PASSWORD)
     log.info("Web UI on http://%s:%d, notifications to %s", config.HOST, config.PORT, settings.get("notify_url"))
 
     try:

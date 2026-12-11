@@ -142,8 +142,8 @@ Two ways to run it:
   and for anyone who already has Docker.
 - **Python:** simplest on a desktop without Docker; needs Python 3.10 or newer.
 
-After starting, open `http://<server>:8080` (on the same computer:
-`http://localhost:8080`). Keyboard: `1` watchlist, `2` settings, `/` search.
+After starting, open `http://<server>:7337` (on the same computer:
+`http://localhost:7337`). Keyboard: `1` watchlist, `2` settings, `/` search.
 
 ### Docker
 
@@ -156,10 +156,17 @@ curl -O https://raw.githubusercontent.com/kasbrot123/stockradar/main/docker-comp
 docker compose up -d
 ```
 
-Before the first start, set a password and your time zone in `docker-compose.yml`.
-Data (database, cache) lives in the Docker volume `stockradar-data`, so it
-survives updates and `docker compose down`. It is deleted only by
-`docker compose down -v`.
+Before the first start, edit `docker-compose.yml`:
+
+- `STOCKRADAR_PASSWORD`: replace the example password `changepassword1`.
+  As long as it is in use, the web UI shows a red warning.
+- `TZ`: your time zone.
+- `PUID` / `PGID` (Linux/NAS): the user that should own the files in `./data`.
+  `id` shows yours; the default 1000 is the first user on most Linux systems.
+
+Database and cache are stored in the folder `data` next to `docker-compose.yml`.
+They survive updates and `docker compose down`; back up this folder to keep
+your stocks and settings.
 
 Update to a new version:
 
@@ -178,12 +185,9 @@ and `localhost` mean the container itself, not your computer. Use
 `http://host.docker.internal:<port>/...` instead (already the default in
 `docker-compose.yml`). Telegram and other internet services work unchanged.
 
-**Importing an old `aktien_config.json`:**
-
-```
-docker compose cp aktien_config.json stockradar:/data/aktien_config.json
-docker compose restart
-```
+**Importing an old `aktien_config.json`:** copy it into the `data` folder
+before the first start (or later, while the watchlist is still empty, followed
+by `docker compose restart`).
 
 ### Python
 
@@ -209,13 +213,14 @@ Only needed for things that must be known before the web UI runs:
 
 | Variable              | Default         |                                       |
 |-----------------------|-----------------|---------------------------------------|
-| `STOCKRADAR_PORT`     | `8080`          | web UI port                           |
+| `STOCKRADAR_PORT`     | `7337`          | web UI port                           |
 | `STOCKRADAR_HOST`     | `0.0.0.0`       | `127.0.0.1` = only local access       |
 | `STOCKRADAR_PASSWORD` | *(empty)*       | password for the web UI (Basic Auth)  |
 | `STOCKRADAR_DB`       | `stockradar.db` | database file                         |
 
 `STOCKRADAR_NOTIFY_URL`, `STOCKRADAR_RECIPIENT` and `STOCKRADAR_INTERVAL` only
-set the initial values of the settings page.
+set the initial values of the settings page. In Docker, `PUID` and `PGID` set
+the owner of the files in `./data` (default `1000`).
 
 Set a password if the server is reachable by others, and do not expose the UI
 to the internet directly.
@@ -259,5 +264,5 @@ sudo systemctl enable --now stockradar
 - `radar/db.py`: SQLite schema, migrations, JSON import
 - `radar/web.py`: JSON API
 - `radar/static/`: web UI (`index.html`, `app.css`, `app.js`)
-- `Dockerfile`, `docker-compose.yml`: container setup
+- `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`: container setup
 - `.github/workflows/docker.yml`: builds and publishes the image on every push to `main`

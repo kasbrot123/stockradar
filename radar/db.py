@@ -126,7 +126,31 @@ def tx():
         con.close()
 
 
+class DatabaseError(RuntimeError):
+    pass
+
+
+def _prepare_folder():
+    """SQLite creates the file itself, but not its folder, and needs write access to the folder."""
+    path = os.path.abspath(config.DB_PATH)
+    folder = os.path.dirname(path)
+    who = f"user id {os.getuid()}" if hasattr(os, "getuid") else "the current user"
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError as e:
+        raise DatabaseError(f"Cannot create the database folder {folder}: {e.strerror}") from e
+    if not os.access(folder, os.W_OK) or (os.path.exists(path) and not os.access(path, os.W_OK)):
+        raise DatabaseError(
+            f"No write permission for {path} ({who}). "
+            "In Docker: check PUID/PGID in docker-compose.yml, or run `sudo chown -R <uid>:<gid> data` "
+            "on the host. Without Docker: set STOCKRADAR_DB to a writable path."
+        )
+    if not os.path.exists(path):
+        log.info("Creating new database %s", path)
+
+
 def init():
+    _prepare_folder()
     con = connect()
     try:
         con.execute("PRAGMA journal_mode = WAL")

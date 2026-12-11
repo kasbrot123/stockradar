@@ -87,6 +87,14 @@ kbd {
 @keyframes tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .tape-track, .cursor, .dot.running { animation: none; } }
 
+/* warning bar, e.g. example password still in use */
+.alert {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline;
+  padding: 8px 16px; background: var(--down-soft); border-bottom: 1px solid var(--down); color: var(--text);
+}
+.alert b { color: var(--down); letter-spacing: .08em; }
+.alert code { color: var(--amber); }
+
 /* ---------------------------------------------------------------- controls */
 button { font: inherit; cursor: pointer; }
 .btn, .btn-primary, .btn-ghost, .btn-go {

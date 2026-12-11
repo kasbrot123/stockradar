@@ -8,7 +8,7 @@ ENV PYTHONUNBUFFERED=1 \
     STOCKRADAR_LEGACY_JSON=/data/aktien_config.json \
     XDG_CACHE_HOME=/data/cache \
     STOCKRADAR_HOST=0.0.0.0 \
-    STOCKRADAR_PORT=8080
+    STOCKRADAR_PORT=7337
 
 WORKDIR /app
 
@@ -17,16 +17,15 @@ RUN pip install -r requirements.txt
 
 COPY stockradar.py .
 COPY radar ./radar
+COPY docker-entrypoint.sh /docker-entrypoint.sh
 
-# Run as an unprivileged user; /data holds the database and is meant to be a volume.
-RUN useradd --system --uid 1000 --home-dir /app stockradar \
-    && mkdir /data && chown stockradar /data
-USER stockradar
+# /data holds database and cache. The entrypoint makes it writable and then
+# drops root: the app runs as PUID:PGID (default 1000:1000).
 VOLUME /data
-
-EXPOSE 8080
+EXPOSE 7337
 
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4)"
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/healthz' % os.environ.get('STOCKRADAR_PORT', '7337'), timeout=4)"
 
+ENTRYPOINT ["/bin/sh", "/docker-entrypoint.sh"]
 CMD ["python", "stockradar.py"]

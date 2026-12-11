@@ -116,6 +116,7 @@ function renderStatus() {
   }
   $("#status-text").textContent = text;
   $("#th-home").textContent = "IN " + home();
+  $("#pw-warning").hidden = !status.example_password;
 }
 
 function tickClock() {

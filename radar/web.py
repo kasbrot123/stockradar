@@ -119,6 +119,7 @@ def status():
         next_run_in=max(0, int(next_run - time.time())) if next_run else None,
         interval=settings.get("check_interval"),
         home_currency=settings.get("home_currency"),
+        example_password=config.PASSWORD_IS_EXAMPLE,
     )
 
 
