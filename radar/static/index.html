@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stockradar</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";</script>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">STOCKRADAR<span class="cursor">_</span></div>
+  <nav class="tabs">
+    <a href="#watch" data-tab="watch"><kbd>1</kbd>WATCHLIST</a>
+    <a href="#settings" data-tab="settings"><kbd>2</kbd>EINSTELLUNGEN</a>
+  </nav>
+  <div class="sys">
+    <span id="dot" class="dot"></span>
+    <span id="status-text">…</span>
+    <button id="btn-check" class="btn-ghost" title="Alle Kurse jetzt prüfen">PRÜFEN</button>
+    <span id="clock" class="clock"></span>
+  </div>
+</header>
+<div class="tape" id="tape" hidden><div class="tape-track" id="tape-track"></div></div>
+
+<main>
+  <!-- ============================================================ WATCHLIST -->
+  <section id="tab-watch" data-page="watch">
+    <form id="cmd" class="cmdline" autocomplete="off">
+      <span class="prompt">&gt;</span>
+      <input id="cmd-q" placeholder="TICKER ODER NAME SUCHEN  (z. B. NVDA, SAP.DE, Siemens, Gold)" spellcheck="false">
+      <button class="btn-go">GO</button>
+    </form>
+    <div id="results" class="results"></div>
+
+    <form id="new-panel" class="panel new-panel" hidden>
+      <div class="panel-h">
+        <span>NEU HINZUFÜGEN</span>
+        <span class="new-head"><b id="new-ticker"></b> <span id="new-quote"></span></span>
+      </div>
+      <div class="form-grid">
+        <label class="span2">NAME <input id="new-name"></label>
+        <label>LIMIT-WÄHRUNG <select id="new-currency"></select></label>
+        <label>KURS ÜBER <input id="new-above" inputmode="decimal" placeholder="—"><small class="hint" data-hint></small></label>
+        <label>KURS UNTER <input id="new-below" inputmode="decimal" placeholder="—"><small class="hint" data-hint></small></label>
+        <label>ANSTIEG ≥ % <input id="new-pct_up" inputmode="decimal" placeholder="—"></label>
+        <label>FALL ≥ % <input id="new-pct_down" inputmode="decimal" placeholder="—"></label>
+        <label>PROZENT BEZOGEN AUF
+          <select id="new-reference">
+            <option value="prev_close">VORTAGESSCHLUSS</option>
+            <option value="week">WOCHENTIEF / -HOCH</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="sw"><input type="checkbox" id="new-auto"><span></span></label>
+        <span>LIMITS NACHZIEHEN, ABSTAND</span>
+        <input id="new-adjust" class="num-s" inputmode="decimal"> <span class="muted">%</span>
+        <span class="muted small">· Prozent-Regeln melden dann 1× pro Handelstag statt einmalig</span>
+      </div>
+      <div class="row end">
+        <button type="button" id="new-cancel" class="btn">ABBRECHEN</button>
+        <button class="btn-primary">HINZUFÜGEN</button>
+      </div>
+    </form>
+
+    <div class="watchlist" id="watchlist">
+      <div class="thead">
+        <span>SYMBOL</span><span class="r">KURS</span><span class="r">TAG</span><span class="r c-home" id="th-home">IN EUR</span>
+        <span>5-TAGE-SPANNE</span><span>REGELN</span><span class="r c-time">STAND</span>
+      </div>
+      <div id="rows"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ SETTINGS -->
+  <section id="tab-settings" data-page="settings" hidden>
+    <div class="savebar" id="savebar">
+      <span id="dirty" class="muted">Alle Änderungen gespeichert</span>
+      <button id="btn-save" class="btn-primary" disabled>SPEICHERN</button>
+    </div>
+
+    <div class="settings-grid">
+      <div class="panel">
+        <div class="panel-h">ALLGEMEIN</div>
+        <div class="form-grid">
+          <label>HEIMATWÄHRUNG <input data-key="home_currency" maxlength="3" class="upper"></label>
+          <label>PRÜFINTERVALL (MIN) <input data-key="check_interval" data-scale="60" inputmode="numeric"></label>
+        </div>
+        <p class="muted small">In der Heimatwährung werden Kurse zusätzlich angezeigt, und Limits können darin gesetzt werden.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">DARSTELLUNG</div>
+        <div class="segmented" id="theme-switch">
+          <button type="button" data-theme-set="dark">DUNKEL</button>
+          <button type="button" data-theme-set="light">HELL</button>
+          <button type="button" data-theme-set="auto">SYSTEM</button>
+        </div>
+        <p class="muted small">Gilt für dieses Gerät.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">STANDARDWERTE FÜR NEUE REGELN</div>
+        <div class="form-grid">
+          <label>LIMIT-WÄHRUNG
+            <select data-key="default_limit_currency">
+              <option value="home">HEIMATWÄHRUNG</option>
+              <option value="stock">WÄHRUNG DER AKTIE</option>
+            </select>
+          </label>
+          <label>PROZENT BEZOGEN AUF
+            <select data-key="default_reference">
+              <option value="prev_close">VORTAGESSCHLUSS</option>
+              <option value="week">WOCHENTIEF / -HOCH</option>
+            </select>
+          </label>
+          <label>NACHZIEH-ABSTAND % <input data-key="default_adjust_pct" data-type="number" inputmode="decimal"></label>
+        </div>
+        <div class="row">
+          <label class="sw"><input type="checkbox" data-key="default_auto_adjust"><span></span></label>
+          <span>LIMITS STANDARDMÄSSIG NACHZIEHEN</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">BENACHRICHTIGUNG <span class="muted">HTTP-REQUEST</span></div>
+      <div class="notify-grid">
+        <div>
+          <div class="form-grid">
+            <label class="span2">URL <input data-key="notify_url" spellcheck="false"></label>
+            <label>METHODE
+              <select data-key="notify_method"><option>POST</option><option>PUT</option></select>
+            </label>
+          </div>
+          <label class="block">HEADER <small class="muted">eine Zeile pro Header, „Name: Wert“</small>
+            <textarea data-key="notify_headers" rows="2" spellcheck="false" data-template></textarea>
+          </label>
+          <label class="block">BODY <small class="muted">bei JSON-Content-Type werden Platzhalter sicher eingesetzt</small>
+            <textarea data-key="notify_body" rows="6" spellcheck="false" data-template></textarea>
+          </label>
+          <div class="row">
+            <button type="button" class="btn" data-reset="notify_url,notify_method,notify_headers,notify_body">STANDARD</button>
+            <span class="grow"></span>
+            <button type="button" id="btn-test" class="btn-primary">TEST SENDEN</button>
+          </div>
+        </div>
+        <div>
+          <div class="label">VORSCHAU REQUEST</div>
+          <pre id="preview-request" class="code"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">NACHRICHTENTEXTE</div>
+      <div class="templates">
+        <label class="block">KURS ÜBER LIMIT <textarea data-key="msg_above" rows="2" data-template></textarea><div class="preview" data-preview="above"></div></label>
+        <label class="block">KURS UNTER LIMIT <textarea data-key="msg_below" rows="2" data-template></textarea><div class="preview" data-preview="below"></div></label>
+        <label class="block">ANSTIEG IN % <textarea data-key="msg_pct_up" rows="2" data-template></textarea><div class="preview" data-preview="pct_up"></div></label>
+        <label class="block">FALL IN % <textarea data-key="msg_pct_down" rows="2" data-template></textarea><div class="preview" data-preview="pct_down"></div></label>
+      </div>
+      <div class="label">PLATZHALTER <small class="muted">anklicken fügt ihn ins zuletzt gewählte Feld ein</small></div>
+      <div id="placeholders" class="placeholders"></div>
+      <div class="row">
+        <button type="button" class="btn" data-reset="msg_above,msg_below,msg_pct_up,msg_pct_down">TEXTE ZURÜCKSETZEN</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">VERLAUF <span class="muted">LETZTE 100 MELDUNGEN</span></div>
+      <div class="events" id="events"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,60 +1,256 @@
 # Stock Radar
 
-This python script allows to track multiple stock tickers and send you a telegram notification when a price hits a certain limit.
+Watches stock prices from Yahoo Finance and sends a message over HTTP when a
+limit is hit. Stocks, limits and the notification are managed in a web UI
+that also works on a phone.
 
-The possible limits which can be set are:
+![Watchlist with price, daily change, 5-day range and rules; one stock opened for editing](docs/screenshot_watchlist.png)
 
-- Current Price `>` Limit
-- Current Price `<` Limit
-- (Current Price / lowest_price_last_7_days - 1) `>` Limit
-- (1 - Current Price / highest_price_last_7_days) `>` Limit
+<details>
+<summary>Settings page: notification request, message texts, history</summary>
 
+![Settings page with notification URL, body template, live preview and message texts](docs/screenshot_settings.png)
 
-## Json File
+</details>
 
-In the json file the limit values are defined:
+## Rules
+
+Each stock can have any number of rules:
+
+| Rule        | Fires when                                                           |
+|-------------|----------------------------------------------------------------------|
+| Kurs über   | current price ≥ limit                                                |
+| Kurs unter  | current price ≤ limit                                                |
+| Anstieg ≥ % | rise vs. previous close (or vs. the low of the last 5 trading days)  |
+| Fall ≥ %    | fall vs. previous close (or vs. the high of the last 5 trading days) |
+
+Price limits can be set in the stock's own currency or in your home currency
+(default EUR). The price is converted with the current exchange rate from
+Yahoo (e.g. `USDEUR=X`). Switching a rule's currency in the UI converts its value.
+Percent rules always use the stock's own currency.
+
+What happens after a rule fires:
+
+- **Without auto (checkbox off):** the rule deactivates itself. Re-enable it in the UI.
+- **Price limits with "nachziehen":** the limit moves to the current price
+  ± the configured distance (default 5 %). Example: limit 213, price 220 → new limit 231.
+- **Percent rules with "täglich wiederholen":** fire at most once per trading day.
+
+Alerts that could not be delivered are retried on the next checks (up to 10 times).
+
+## Notification
+
+Configured on the settings page (`EINSTELLUNGEN`):
+
+- URL, method (POST/PUT) and headers
+- Body template. With a JSON content type, placeholders inside JSON strings are
+  filled in safely, so the result is always valid JSON. Default:
+
+  ```json
+  { "recipient": "user", "message": "{message}" }
+  ```
+
+- Message texts per rule type, e.g.
+  `{name} ({ticker}) ist über deinem Limit {limit} {limit_currency}. Aktuell: {limit_price} {limit_currency}. {action}`
+
+The settings page shows a live preview of the messages and the request, a
+button to send a test message, and the history of all messages.
+
+Placeholders: `{message}` (only in the body), `{name}`, `{ticker}`, `{rule}`,
+`{price}`, `{currency}`, `{price_home}`, `{home_currency}`, `{limit}`,
+`{limit_currency}`, `{limit_price}`, `{change}`, `{base}`, `{reference}`,
+`{action}`, `{date}`, `{time}`.
+
+## Telegram
+
+Stockradar can send alerts directly to Telegram through the Telegram Bot API.
+No extra software is needed; it is a normal POST request.
+
+**1. Create a bot**
+
+In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send
+`/newbot` and follow the steps. At the end you get a token like
+`123456789:AAH...`. Keep it secret: anyone with the token can control the bot.
+
+**2. Start a chat with your bot**
+
+Open your new bot (BotFather links it) and send it any message, e.g. `/start`.
+A bot cannot write to you before you have written to it.
+
+**3. Find your chat ID**
+
+Open this address in the browser, with your token filled in:
 
 ```
+https://api.telegram.org/bot<TOKEN>/getUpdates
+```
+
+In the answer, look for `"chat":{"id":123456789,...}`. That number is your chat ID.
+If the answer is empty (`"result":[]`), send the bot another message and reload.
+
+For a group: add the bot to the group, send a command in the group such as
+`/start@YourBotName`, then reload `getUpdates`. Group IDs are negative, e.g. `-1001234567890`.
+
+**4. Enter it in Stockradar**
+
+On the settings page under `BENACHRICHTIGUNG`:
+
+| Field   | Value                                                   |
+|---------|---------------------------------------------------------|
+| URL     | `https://api.telegram.org/bot<TOKEN>/sendMessage`       |
+| METHODE | `POST`                                                  |
+| HEADER  | `Content-Type: application/json`                        |
+| BODY    | see below                                               |
+
+```json
 {
-    "Aktien": [
-        {
-            "Ticker": "GC=F",
-            "Name": "Gold",
-            "Ziel_Preis_Hoch": 4500.0,
-            "Ziel_Preis_Tief": 3500.0,
-            "Prozent_Woche_Steigt": 5.0,
-            "Prozent_Woche_Faellt": 5.0,
-            "Aktiv": true
-        },
-        {
-            "Ticker": "NVDA",
-            "Name": "Nvidia",
-            "Ziel_Preis_Hoch": 213.0,
-            "Ziel_Preis_Tief": null,
-            "Prozent_Woche_Steigt": 15,
-            "Prozent_Woche_Faellt": 15,
-            "Aktiv": true
-        },
-        {
-            "Ticker": "GOOGL",
-            "Name": "Google",
-            "Ziel_Preis_Hoch": null,
-            "Ziel_Preis_Tief": null,
-            "Prozent_Woche_Steigt": null,
-            "Prozent_Woche_Faellt": 15,
-            "Aktiv": true
-        }
-
-        ...
-
-    ]
+  "chat_id": "123456789",
+  "text": "{message}"
 }
-
 ```
 
+Press `TEST SENDEN`; the test message should arrive in Telegram. Then `SPEICHERN`.
 
-## Disclaimer
+Optional fields in the body:
 
-Sorry for the german-english mix. Copy-pasted from AI and was to lazy to rename all. Might do it later.
+- `"disable_notification": true`: deliver silently, without sound
+- `"parse_mode": "HTML"` together with e.g. `"text": "<b>{ticker}</b> {message}"`
+  for bold text. Only use it if your message texts contain no `<`, `>` or `&`
+  characters, otherwise Telegram rejects the message.
 
+**Troubleshooting** (the error is shown after `TEST SENDEN` and in the history)
 
+| Error                                  | Cause                                                    |
+|----------------------------------------|----------------------------------------------------------|
+| `HTTP 401: Unauthorized`               | wrong token in the URL                                   |
+| `HTTP 400: Bad Request: chat not found`| wrong chat ID, or you never wrote to the bot             |
+| `HTTP 403: Forbidden: bot was blocked by the user` | you blocked the bot; unblock it in Telegram  |
+| `CERTIFICATE_VERIFY_FAILED`            | Python cannot verify HTTPS; on Linux install `ca-certificates`, on macOS run `Install Certificates.command` of your Python installation |
+
+The token is part of the URL and is visible on the settings page, so set
+`STOCKRADAR_PASSWORD` if others can reach the web UI.
+
+## Setup
+
+Stockradar only sends alerts while it is running, so it fits best on a machine
+that is always on: a home server, NAS or Raspberry Pi. On a desktop it works
+the same way, but only while the computer is on.
+
+Two ways to run it:
+
+- **Docker:** recommended for servers and NAS systems (Synology, Unraid, ...)
+  and for anyone who already has Docker.
+- **Python:** simplest on a desktop without Docker; needs Python 3.10 or newer.
+
+After starting, open `http://<server>:8080` (on the same computer:
+`http://localhost:8080`). Keyboard: `1` watchlist, `2` settings, `/` search.
+
+### Docker
+
+```
+git clone <this repository> stockradar
+cd stockradar
+docker compose up -d
+```
+
+Before the first start, set a password and your time zone in `docker-compose.yml`.
+Data (database, cache) lives in the Docker volume `stockradar-data`, so it
+survives updates and `docker compose down`. It is deleted only by
+`docker compose down -v`.
+
+Update to a new version:
+
+```
+git pull
+docker compose up -d --build
+```
+
+Logs: `docker compose logs -f`
+
+**Notification service on the same machine:** inside the container, `127.0.0.1`
+and `localhost` mean the container itself, not your computer. Use
+`http://host.docker.internal:<port>/...` instead (already the default in
+`docker-compose.yml`). Telegram and other internet services work unchanged.
+
+**Importing an old `aktien_config.json`:**
+
+```
+docker compose cp aktien_config.json stockradar:/data/aktien_config.json
+docker compose restart
+```
+
+### Python
+
+```
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python stockradar.py
+```
+
+On Windows use `.venv\Scripts\pip` and `.venv\Scripts\python` instead.
+
+An existing `aktien_config.json` in the same folder is imported on first start.
+
+### Notes for both
+
+The old `aktien_config.json` is only imported while the database is still empty;
+after that it is not used anymore. Databases from older versions are migrated
+automatically.
+
+### Environment variables
+
+Only needed for things that must be known before the web UI runs:
+
+| Variable              | Default         |                                       |
+|-----------------------|-----------------|---------------------------------------|
+| `STOCKRADAR_PORT`     | `8080`          | web UI port                           |
+| `STOCKRADAR_HOST`     | `0.0.0.0`       | `127.0.0.1` = only local access       |
+| `STOCKRADAR_PASSWORD` | *(empty)*       | password for the web UI (Basic Auth)  |
+| `STOCKRADAR_DB`       | `stockradar.db` | database file                         |
+
+`STOCKRADAR_NOTIFY_URL`, `STOCKRADAR_RECIPIENT` and `STOCKRADAR_INTERVAL` only
+set the initial values of the settings page.
+
+Set a password if the server is reachable by others, and do not expose the UI
+to the internet directly.
+
+With Docker, set them under `environment:` in `docker-compose.yml`.
+
+### systemd service (Linux without Docker)
+
+To start Stockradar automatically on a Linux server without Docker,
+create `/etc/systemd/system/stockradar.service`:
+
+```
+[Unit]
+Description=Stockradar
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/stockradar
+ExecStart=/opt/stockradar/.venv/bin/python stockradar.py
+Environment=STOCKRADAR_PASSWORD=change-me
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```
+sudo systemctl enable --now stockradar
+```
+
+## Ideas for later
+
+- Trailing stop: a "Fall" limit that follows the highest price automatically.
+
+## Code
+
+- `stockradar.py`: entry point, starts the check loop and the web server
+- `radar/monitor.py`: Yahoo prices, exchange rates, rule evaluation, alerts
+- `radar/notify.py`: message templates, HTTP request, retry
+- `radar/settings.py`: settings stored in the database, defaults, validation
+- `radar/db.py`: SQLite schema, migrations, JSON import
+- `radar/web.py`: JSON API
+- `radar/static/`: web UI (`index.html`, `app.css`, `app.js`)
+- `Dockerfile`, `docker-compose.yml`: container setup

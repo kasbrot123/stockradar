@@ -1,0 +1,11 @@
+.git
+.gitignore
+.venv
+**/__pycache__
+*.db
+*.db-*
+aktien_config.json
+*.png
+docs
+Dockerfile
+docker-compose.yml

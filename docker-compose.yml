@@ -1,0 +1,24 @@
+services:
+  stockradar:
+    build: .
+    container_name: stockradar
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Password for the web UI. Strongly recommended if others can reach the port.
+      STOCKRADAR_PASSWORD: ""
+      # Your time zone, used for {date} and {time} in messages.
+      TZ: Europe/Berlin
+      # Initial notification URL (can be changed later on the settings page).
+      # Inside the container, "127.0.0.1" is the container itself:
+      # use host.docker.internal for a service running on the same machine.
+      STOCKRADAR_NOTIFY_URL: http://host.docker.internal:3030/send
+    extra_hosts:
+      # makes host.docker.internal work on Linux too (Docker Desktop has it built in)
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - stockradar-data:/data
+
+volumes:
+  stockradar-data:

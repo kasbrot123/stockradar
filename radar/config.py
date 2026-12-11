@@ -1,0 +1,28 @@
+"""Startup settings from environment variables.
+
+Everything else (notification, message texts, interval, ...) is edited in the
+web UI and stored in the database, see radar/settings.py. The environment
+variables below marked "default" only seed those values on first start.
+"""
+
+import os
+
+
+def _env(name, default):
+    value = os.environ.get(name)
+    return value if value not in (None, "") else default
+
+
+DB_PATH = _env("STOCKRADAR_DB", "stockradar.db")
+LEGACY_JSON = _env("STOCKRADAR_LEGACY_JSON", "aktien_config.json")
+
+# Web UI
+HOST = _env("STOCKRADAR_HOST", "0.0.0.0")
+PORT = int(_env("STOCKRADAR_PORT", "8080"))
+# If set, the web UI asks for this password (HTTP Basic Auth, any username).
+PASSWORD = _env("STOCKRADAR_PASSWORD", "")
+
+# Defaults for the settings page
+DEFAULT_NOTIFY_URL = _env("STOCKRADAR_NOTIFY_URL", "http://127.0.0.1:3030/send")
+DEFAULT_RECIPIENT = _env("STOCKRADAR_RECIPIENT", "user")
+DEFAULT_INTERVAL = int(_env("STOCKRADAR_INTERVAL", "600"))
