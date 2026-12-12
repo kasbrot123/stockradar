@@ -160,19 +160,56 @@ def build_fields(rule, stock, quote, limit_price, action):
     }
 
 
-def fire(con, rule, stock, quote, limit_price):
+def band_limit(kind, price, pct):
+    """New dynamic limit `pct` percent above (kind=above) or below the price."""
+    return price_round(price * (1 + pct / 100) if kind == "above" else price * (1 - pct / 100))
+
+
+def adjust_counterpart(con, rule, stock, quote, limit_price, fx_cache):
+    """Dynamic limits work as a band around the price: when one side fires, the
+    dynamic limits on the other side follow the price too. If the stock has no
+    limit on the other side at all, a dynamic one is created. Fixed or disabled
+    limits on the other side are left alone. Returns a text for the message."""
+    opposite = "below" if rule["kind"] == "above" else "above"
+    label = "Unteres" if opposite == "below" else "Oberes"
+    rows = [dict(r) for r in con.execute(
+        "SELECT * FROM rules WHERE stock_id = ? AND kind = ? AND auto_adjust = 1 AND active = 1",
+        (stock["id"], opposite))]
+
+    if not rows:
+        if con.execute("SELECT 1 FROM rules WHERE stock_id = ? AND kind = ?", (stock["id"], opposite)).fetchone():
+            return ""
+        new = band_limit(opposite, limit_price, rule["adjust_pct"])
+        db.add_rule(con, stock["id"], opposite, new, auto_adjust=True, adjust_pct=rule["adjust_pct"],
+                    currency=rule["currency"])
+        return f"{label} Limit angelegt: {fmt(new)} {rule['currency'] or stock.get('currency') or ''}."
+
+    parts = []
+    for other in rows:
+        try:
+            price = limit_price_for(other, stock, quote, fx_cache)
+        except Exception as e:
+            log.warning("%s: %s", stock["ticker"], e)
+            continue
+        new = band_limit(opposite, price, other["adjust_pct"])
+        con.execute("UPDATE rules SET threshold = ? WHERE id = ?", (new, other["id"]))
+        parts.append(f"{fmt(new)} {other['currency'] or stock.get('currency') or ''}")
+    return f"{label} Limit: {', '.join(parts)}." if parts else ""
+
+
+def fire(con, rule, stock, quote, limit_price, fx_cache=None):
     """Adjust or deactivate the rule and record the alert. Returns the event id."""
     threshold, active = rule["threshold"], 1
     limit_currency = rule["currency"] or stock.get("currency") or ""
     if not rule["auto_adjust"]:
         active = 0
         action = "Regel wurde deaktiviert."
-    elif rule["kind"] == "above":
-        threshold = price_round(limit_price * (1 + rule["adjust_pct"] / 100))
+    elif rule["kind"] in ABS_KINDS:
+        threshold = band_limit(rule["kind"], limit_price, rule["adjust_pct"])
         action = f"Neues Limit: {fmt(threshold)} {limit_currency}."
-    elif rule["kind"] == "below":
-        threshold = price_round(limit_price * (1 - rule["adjust_pct"] / 100))
-        action = f"Neues Limit: {fmt(threshold)} {limit_currency}."
+        other = adjust_counterpart(con, rule, stock, quote, limit_price, fx_cache)
+        if other:
+            action += " " + other
     else:
         action = "Nächste Meldung frühestens am nächsten Handelstag."
 
@@ -211,8 +248,14 @@ def check_stock(stock, fx_cache):
     event_ids, errors = [], []
     with db.tx() as con:
         stock["currency"] = stock["currency"] or quote["currency"]
-        rules = con.execute("SELECT * FROM rules WHERE stock_id = ? AND active = 1", (stock["id"],)).fetchall()
-        for rule in map(dict, rules):
+        rule_ids = [r["id"] for r in con.execute(
+            "SELECT id FROM rules WHERE stock_id = ? AND active = 1 ORDER BY id", (stock["id"],))]
+        for rule_id in rule_ids:
+            # read each rule fresh: a dynamic limit that fired may have moved the other side
+            row = con.execute("SELECT * FROM rules WHERE id = ? AND active = 1", (rule_id,)).fetchone()
+            if not row:
+                continue
+            rule = dict(row)
             if rule["kind"] in PCT_KINDS and rule["last_fired_session"] == quote["session"]:
                 continue  # already reported for this trading day
             try:
@@ -221,7 +264,7 @@ def check_stock(stock, fx_cache):
                 errors.append(str(e))
                 continue
             if evaluate(rule, quote, limit_price):
-                event_ids.append(fire(con, rule, stock, quote, limit_price))
+                event_ids.append(fire(con, rule, stock, quote, limit_price, fx_cache))
         con.execute(
             """UPDATE stocks SET last_price = ?, prev_close = ?, week_high = ?, week_low = ?, fx_rate = ?,
                       currency = ?, last_checked = ?, last_error = ?
@@ -237,7 +280,8 @@ def run_cycle():
     notify.retry_unsent()
     with db.tx() as con:
         stocks = [dict(r) for r in con.execute(
-            "SELECT * FROM stocks WHERE id IN (SELECT stock_id FROM rules WHERE active = 1) ORDER BY id")]
+            """SELECT * FROM stocks
+               WHERE active = 1 AND id IN (SELECT stock_id FROM rules WHERE active = 1) ORDER BY id""")]
     log.info("Checking %d stocks: %s", len(stocks), ", ".join(s["ticker"] for s in stocks))
     fx_cache = {}
     for i, stock in enumerate(stocks):
@@ -278,7 +322,7 @@ SAMPLE_RULES = {
     "pct_down": {"kind": "pct_down", "threshold": 5.0, "currency": None, "reference": "week"},
 }
 SAMPLE_ACTIONS = {
-    "above": "Neues Limit: 208,00 EUR.",
+    "above": "Neues Limit: 207,98 EUR. Unteres Limit: 188,18 EUR.",
     "below": "Regel wurde deaktiviert.",
     "pct_up": "Nächste Meldung frühestens am nächsten Handelstag.",
     "pct_down": "Regel wurde deaktiviert.",

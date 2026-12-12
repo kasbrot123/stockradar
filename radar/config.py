@@ -19,7 +19,8 @@ LEGACY_JSON = _env("STOCKRADAR_LEGACY_JSON", "aktien_config.json")
 # Web UI
 HOST = _env("STOCKRADAR_HOST", "0.0.0.0")
 PORT = int(_env("STOCKRADAR_PORT", "7337"))
-# If set, the web UI asks for this password (HTTP Basic Auth, any username).
+# If a password is set, the web UI asks for user name and password (HTTP Basic Auth).
+USER = _env("STOCKRADAR_USER", "broker")
 PASSWORD = _env("STOCKRADAR_PASSWORD", "")
 # The placeholder password from docker-compose.yml; the UI warns while it is in use.
 EXAMPLE_PASSWORD = "changepassword1"

@@ -33,8 +33,12 @@ def require_password():
     if not config.PASSWORD or request.path == "/healthz":
         return None
     auth = request.authorization
-    if auth and auth.password and hmac.compare_digest(auth.password.encode(), config.PASSWORD.encode()):
-        return None
+    if auth and auth.password:
+        # compare both, always: the response time must not reveal which one was wrong
+        user_ok = hmac.compare_digest((auth.username or "").encode(), config.USER.encode())
+        password_ok = hmac.compare_digest(auth.password.encode(), config.PASSWORD.encode())
+        if user_ok and password_ok:
+            return None
     return Response("Passwort erforderlich", 401, {"WWW-Authenticate": 'Basic realm="Stockradar"'})
 
 
@@ -107,6 +111,12 @@ def index():
     return app.send_static_file("index.html")
 
 
+@app.get("/favicon.ico")
+def favicon():
+    # browsers ask for this path by default; answer with the SVG icon
+    return app.send_static_file("icon.svg")
+
+
 # ---------------------------------------------------------------- status
 
 @app.get("/api/status")
@@ -177,11 +187,19 @@ def create_stock():
 
 @app.patch("/api/stocks/<int:stock_id>")
 def update_stock(stock_id):
-    name = str(_json().get("name") or "").strip()
-    if not name:
-        raise BadRequest("Name fehlt")
+    data = _json()
+    changes = {}
+    if "name" in data:
+        changes["name"] = str(data["name"] or "").strip()
+        if not changes["name"]:
+            raise BadRequest("Name fehlt")
+    if "active" in data:
+        changes["active"] = int(bool(data["active"]))
+    if not changes:
+        raise BadRequest("Keine Änderungen")
+    columns = ", ".join(f"{key} = ?" for key in changes)
     with db.tx() as con:
-        con.execute("UPDATE stocks SET name = ? WHERE id = ?", (name, stock_id))
+        con.execute(f"UPDATE stocks SET {columns} WHERE id = ?", (*changes.values(), stock_id))
     return jsonify(ok=True)
 
 

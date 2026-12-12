@@ -126,7 +126,7 @@ function tickClock() {
 let lastTape = "";
 function renderTape() {
   const items = stocks
-    .filter((s) => s.last_price != null)
+    .filter((s) => s.active && s.last_price != null)
     .map((s) => {
       const chg = s.prev_close ? (s.last_price / s.prev_close - 1) * 100 : null;
       return `<span class="tape-item"><b>${esc(s.ticker)}</b>${num(s.last_price)} ${chg == null ? "" : signedHtml(chg)}</span>`;
@@ -185,15 +185,18 @@ function stockRow(s) {
              <small><span>${num(s.week_low)}</span><span>${num(s.week_high)}</span></small>`;
   }
   const err = s.last_error ? `<span class="warn" title="${esc(s.last_error)}">⚠ </span>` : "";
-  return `<div class="srow ${expanded.has(s.id) ? "open" : ""}" data-stock="${s.id}">
+  return `<div class="srow ${expanded.has(s.id) ? "open" : ""} ${s.active ? "" : "paused"}" data-stock="${s.id}">
     <div class="srow-main" data-action="toggle">
-      <div class="sym"><span class="caret">▶</span><b>${esc(s.ticker)}</b><span class="nm">${esc(s.name)}</span></div>
+      <div class="sym">
+        <label class="sw sw-stock" title="${s.active ? "Aktiv – klicken zum Pausieren" : "Pausiert – klicken zum Aktivieren"}"><input type="checkbox" data-stock-active ${s.active ? "checked" : ""}><span></span></label>
+        <span class="caret">▶</span><b>${esc(s.ticker)}</b><span class="nm">${esc(s.name)}</span>
+      </div>
       <div class="r price">${num(p)}<small>${esc(s.currency || "")}</small></div>
       <div class="r">${chg == null ? "–" : `<span class="chg ${chg >= 0 ? "up" : "down"}">${signed(chg)}%</span>`}</div>
       <div class="r c-home">${homeVal == null ? "" : `${num(homeVal)}<small>${esc(h)}</small>`}</div>
       <div class="range">${range}</div>
       <div class="chips">${s.rules.map((r) => chip(r, s)).join("") || '<span class="muted small">KEINE REGELN</span>'}</div>
-      <div class="r c-time">${err}${fmtTime(s.last_checked)}</div>
+      <div class="r c-time">${s.active ? err + fmtTime(s.last_checked) : "PAUSIERT"}</div>
     </div>
     ${expanded.has(s.id) ? detail(s) : ""}
   </div>`;
@@ -239,8 +242,8 @@ function ruleEdit(r, s) {
          <option value="week" ${r.reference === "week" ? "selected" : ""}>${r.kind === "pct_up" ? "ZUM WOCHENTIEF" : "ZUM WOCHENHOCH"}</option>
        </select>`;
   const auto = abs
-    ? `<label class="chk" title="Nach einer Meldung wird das Limit um den Abstand über/unter den aktuellen Kurs gesetzt. Ohne Haken wird die Regel deaktiviert.">
-         <input type="checkbox" data-f="auto_adjust" ${r.auto_adjust ? "checked" : ""}> NACHZIEHEN</label>
+    ? `<label class="chk" title="Dynamisch: Nach einer Meldung wandern oberes und unteres Limit mit dem Kurs mit (± Abstand). Fehlt die Gegenseite, wird sie angelegt. Ohne Haken wird die Regel nach der Meldung deaktiviert.">
+         <input type="checkbox" data-f="auto_adjust" ${r.auto_adjust ? "checked" : ""}> DYNAMISCH</label>
        ${r.auto_adjust ? `<input class="num-s" data-f="adjust_pct" value="${num(r.adjust_pct, 1)}" inputmode="decimal" title="Abstand des neuen Limits"><span class="muted">%</span>` : ""}`
     : `<label class="chk" title="Höchstens eine Meldung pro Handelstag. Ohne Haken wird die Regel nach der ersten Meldung deaktiviert.">
          <input type="checkbox" data-f="auto_adjust" ${r.auto_adjust ? "checked" : ""}> TÄGLICH WIEDERHOLEN</label>`;
@@ -262,6 +265,15 @@ $("#rows").addEventListener("focusout", () => setTimeout(() => pendingRender && 
 
 $("#rows").addEventListener("change", (ev) => {
   const el = ev.target;
+  if (el.matches("[data-stock-active]")) {
+    const s = stocks.find((x) => x.id == el.closest("[data-stock]").dataset.stock);
+    run(async () => {
+      await api("PATCH", `/api/stocks/${s.id}`, { active: el.checked });
+      toast(el.checked ? `${s.ticker} wird wieder überwacht` : `${s.ticker} pausiert`);
+      await loadStocks();
+    });
+    return;
+  }
   if (el.dataset.new === "kind") {
     el.closest(".detail-actions").querySelector('[data-new="currency"]').hidden = !isAbs(el.value);
     return;
@@ -304,6 +316,7 @@ $("#rows").addEventListener("keydown", (ev) => {
 });
 
 $("#rows").addEventListener("click", (ev) => {
+  if (ev.target.closest(".sw-stock")) return; // the on/off switch must not open the row
   const target = ev.target.closest("[data-action]");
   if (!target) return;
   const s = stocks.find((x) => x.id == target.closest("[data-stock]").dataset.stock);
@@ -471,6 +484,8 @@ function isDirty() {
 }
 
 function updateDirty() {
+  const minutes = parseNum($("[data-key='check_interval']").value);
+  $("#interval-note").classList.toggle("warn", minutes != null && minutes < 5);
   const dirty = isDirty();
   $("#savebar").classList.toggle("dirty", dirty);
   $("#dirty").textContent = dirty ? "UNGESPEICHERTE ÄNDERUNGEN" : "ALLE ÄNDERUNGEN GESPEICHERT";

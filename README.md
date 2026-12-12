@@ -31,12 +31,24 @@ Percent rules always use the stock's own currency.
 
 What happens after a rule fires:
 
-- **Without auto (checkbox off):** the rule deactivates itself. Re-enable it in the UI.
-- **Price limits with "nachziehen":** the limit moves to the current price
-  ± the configured distance (default 5 %). Example: limit 213, price 220 → new limit 231.
+- **Without the checkbox:** the rule deactivates itself. Re-enable it in the UI.
+- **Price limits with "dynamisch":** the upper and lower limit form a band around
+  the price that follows it. When one side fires, both move to the current price
+  ± the distance (default 5 %). If the stock has no limit on the other side, a
+  dynamic one is created, so you also notice when the price turns around.
+  Example: upper limit 213, price rises to 220 → alert, new upper limit 231,
+  lower limit 209. Fixed (not dynamic) or disabled limits are never moved.
 - **Percent rules with "täglich wiederholen":** fire at most once per trading day.
 
 Alerts that could not be delivered are retried on the next checks (up to 10 times).
+
+The switch in front of each ticker pauses the whole stock: it is not checked
+anymore, and its rules keep their settings for when you switch it on again.
+
+**Check interval:** default 10 minutes, minimum 1 minute. Use 5 minutes or more:
+Yahoo Finance has no official limit, but blocks for a while after too many
+requests ("Too Many Requests"). Each check makes one request per active stock,
+plus exchange rates.
 
 ## Notification
 
@@ -159,7 +171,8 @@ docker compose up -d
 Before the first start, edit `docker-compose.yml`:
 
 - `STOCKRADAR_PASSWORD`: replace the example password `changepassword1`.
-  As long as it is in use, the web UI shows a red warning.
+  As long as it is in use, the web UI shows a red warning. The user name is
+  `broker` (`STOCKRADAR_USER`).
 - `TZ`: your time zone.
 - `PUID` / `PGID` (Linux/NAS): the user that should own the files in `./data`.
   `id` shows yours; the default 1000 is the first user on most Linux systems.
@@ -175,15 +188,20 @@ docker compose pull
 docker compose up -d
 ```
 
+`latest` always follows the newest version. To stay on a version, use its
+number in `docker-compose.yml`, e.g. `ghcr.io/kasbrot123/stockradar:1` (all
+1.x updates) or `:1.0.0` (exactly that version).
+
 To build the image yourself instead, clone the repository and run
 `docker compose up -d --build` in it.
 
 Logs: `docker compose logs -f`
 
-**Notification service on the same machine:** inside the container, `127.0.0.1`
-and `localhost` mean the container itself, not your computer. Use
-`http://host.docker.internal:<port>/...` instead (already the default in
-`docker-compose.yml`). Telegram and other internet services work unchanged.
+**Notification URL:** `http://0.0.0.0:3030/send` in `docker-compose.yml` is
+only an example; enter the IP address of the machine running your notification
+service (e.g. `http://192.168.1.20:3030/send`), there or later on the settings
+page. Inside the container, `127.0.0.1` and `localhost` mean the container
+itself, not your computer. Telegram and other internet services work unchanged.
 
 **Importing an old `aktien_config.json`:** copy it into the `data` folder
 before the first start (or later, while the watchlist is still empty, followed
@@ -215,7 +233,8 @@ Only needed for things that must be known before the web UI runs:
 |-----------------------|-----------------|---------------------------------------|
 | `STOCKRADAR_PORT`     | `7337`          | web UI port                           |
 | `STOCKRADAR_HOST`     | `0.0.0.0`       | `127.0.0.1` = only local access       |
-| `STOCKRADAR_PASSWORD` | *(empty)*       | password for the web UI (Basic Auth)  |
+| `STOCKRADAR_PASSWORD` | *(empty)*       | password for the web UI; empty = no login |
+| `STOCKRADAR_USER`     | `broker`        | user name for the web UI              |
 | `STOCKRADAR_DB`       | `stockradar.db` | database file                         |
 
 `STOCKRADAR_NOTIFY_URL`, `STOCKRADAR_RECIPIENT` and `STOCKRADAR_INTERVAL` only
@@ -250,10 +269,6 @@ WantedBy=multi-user.target
 ```
 sudo systemctl enable --now stockradar
 ```
-
-## Ideas for later
-
-- Trailing stop: a "Fall" limit that follows the highest price automatically.
 
 ## Code
 

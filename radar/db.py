@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS stocks (
     week_high    REAL,
     week_low     REAL,
     fx_rate      REAL,              -- 1 unit of stock currency in home currency
+    active       INTEGER NOT NULL DEFAULT 1,   -- 0 = paused, rules keep their own state
     last_checked TEXT,
     last_error   TEXT,
     created_at   TEXT NOT NULL
@@ -80,6 +81,7 @@ CREATE INDEX IF NOT EXISTS idx_events_created ON events(created_at);
 # Columns added after the first version: (table, column, declaration)
 MIGRATIONS = [
     ("stocks", "fx_rate", "REAL"),
+    ("stocks", "active", "INTEGER NOT NULL DEFAULT 1"),
     ("rules", "currency", "TEXT"),
     ("events", "data", "TEXT"),
 ]

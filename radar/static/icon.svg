@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#0b0c0f"/>
+  <!-- radar sweep -->
+  <path d="M32 32 L49 18 A22 22 0 0 0 32 10 Z" fill="#ffa31a" opacity=".28"/>
+  <g fill="none" stroke="#ffa31a" stroke-linecap="round">
+    <circle cx="32" cy="32" r="22" stroke-width="3" opacity=".45"/>
+    <circle cx="32" cy="32" r="12" stroke-width="3" opacity=".7"/>
+    <path d="M32 32 L49 18" stroke-width="3.5"/>
+  </g>
+  <!-- signal: a price that moved -->
+  <circle cx="44" cy="41" r="4.5" fill="#2fd27a"/>
+  <circle cx="32" cy="32" r="3.5" fill="#ffa31a"/>
+</svg>

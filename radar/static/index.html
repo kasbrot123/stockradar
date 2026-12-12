@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stockradar</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";</script>
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand">STOCKRADAR<span class="cursor">_</span></div>
+  <div class="brand"><img src="/static/icon.svg" alt="" class="logo">STOCKRADAR<span class="cursor">_</span></div>
   <nav class="tabs">
     <a href="#watch" data-tab="watch"><kbd>1</kbd>WATCHLIST</a>
     <a href="#settings" data-tab="settings"><kbd>2</kbd>EINSTELLUNGEN</a>
@@ -59,9 +60,9 @@
       </div>
       <div class="row">
         <label class="sw"><input type="checkbox" id="new-auto"><span></span></label>
-        <span>LIMITS NACHZIEHEN, ABSTAND</span>
+        <span>DYNAMISCH, ABSTAND ±</span>
         <input id="new-adjust" class="num-s" inputmode="decimal"> <span class="muted">%</span>
-        <span class="muted small">· Prozent-Regeln melden dann 1× pro Handelstag statt einmalig</span>
+        <span class="muted small">· oberes und unteres Limit wandern nach einer Meldung mit dem Kurs mit; Prozent-Regeln melden 1× pro Handelstag</span>
       </div>
       <div class="row end">
         <button type="button" id="new-cancel" class="btn">ABBRECHEN</button>
@@ -92,6 +93,10 @@
           <label>HEIMATWÄHRUNG <input data-key="home_currency" maxlength="3" class="upper"></label>
           <label>PRÜFINTERVALL (MIN) <input data-key="check_interval" data-scale="60" inputmode="numeric"></label>
         </div>
+        <p class="muted small" id="interval-note">Prüfintervall: mindestens 1 Minute, empfohlen <b>5 Minuten oder mehr</b>.
+          Yahoo Finance nennt kein offizielles Limit, sperrt bei zu vielen Anfragen aber vorübergehend
+          („Too Many Requests“). Jede Prüfung kostet eine Anfrage pro aktiver Aktie, dazu die Wechselkurse.
+          Manche Börsen liefern Kurse ohnehin nur verzögert.</p>
         <p class="muted small">In der Heimatwährung werden Kurse zusätzlich angezeigt, und Limits können darin gesetzt werden.</p>
       </div>
 
@@ -120,11 +125,11 @@
               <option value="week">WOCHENTIEF / -HOCH</option>
             </select>
           </label>
-          <label>NACHZIEH-ABSTAND % <input data-key="default_adjust_pct" data-type="number" inputmode="decimal"></label>
+          <label>ABSTAND DYNAMISCHER LIMITS ± % <input data-key="default_adjust_pct" data-type="number" inputmode="decimal"></label>
         </div>
         <div class="row">
           <label class="sw"><input type="checkbox" data-key="default_auto_adjust"><span></span></label>
-          <span>LIMITS STANDARDMÄSSIG NACHZIEHEN</span>
+          <span>NEUE LIMITS STANDARDMÄSSIG DYNAMISCH</span>
         </div>
       </div>
     </div>

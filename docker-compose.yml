@@ -9,7 +9,8 @@ services:
     ports:
       - "7337:7337"
     environment:
-      # Password for the web UI (any username). CHANGE IT before the first start!
+      # Login for the web UI. CHANGE THE PASSWORD before the first start!
+      STOCKRADAR_USER: broker
       STOCKRADAR_PASSWORD: changepassword1
       STOCKRADAR_PORT: 7337
       # Your time zone, used for {date} and {time} in messages.
@@ -17,13 +18,10 @@ services:
       # Owner of the files in ./data (your user: run `id` on Linux).
       PUID: 1000
       PGID: 1000
-      # Initial notification URL (can be changed later on the settings page).
-      # Inside the container, "127.0.0.1" is the container itself:
-      # use host.docker.internal for a service running on the same machine.
-      STOCKRADAR_NOTIFY_URL: http://host.docker.internal:3030/send
-    extra_hosts:
-      # makes host.docker.internal work on Linux too (Docker Desktop has it built in)
-      - "host.docker.internal:host-gateway"
+      # Initial notification URL, example only: replace 0.0.0.0 with the IP of the
+      # machine running your notification service (can also be changed later on
+      # the settings page). Inside the container, 127.0.0.1 is the container itself.
+      STOCKRADAR_NOTIFY_URL: http://0.0.0.0:3030/send
     volumes:
       # database and cache, in the folder "data" next to this file
       - ./data:/data
