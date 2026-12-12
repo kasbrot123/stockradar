@@ -137,6 +137,7 @@ input::placeholder { color: var(--muted); opacity: .6; }
 .chk input { accent-color: var(--amber); margin: 0; }
 
 .segmented { display: inline-flex; border: 1px solid var(--line); }
+.version { color: var(--amber); font-weight: 600; }
 .segmented button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; letter-spacing: .06em; }
 .segmented button + button { border-left: 1px solid var(--line); }
 .segmented button.active { background: var(--amber); color: var(--amber-ink); font-weight: 700; }
@@ -199,7 +200,9 @@ label.block { margin-bottom: 10px; }
 .srow-main:hover { background: var(--panel-2); }
 .srow.open .srow-main { background: var(--panel-2); box-shadow: inset 2px 0 0 var(--amber); }
 .sym { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.srow.paused .srow-main > :not(.sym), .srow.paused .sym .nm { opacity: .4; }
+.srow.paused .srow-main > :not(.sym):not(.chips), .srow.paused .sym .nm, .srow.paused .chips > :not(.sw-stock) { opacity: .4; }
+.chips { align-items: center; }
+.sw-stock { margin-right: 6px; }
 .srow.paused .sym b { color: var(--muted); }
 .srow.paused .c-time { opacity: 1 !important; letter-spacing: .08em; }
 .sym .caret { color: var(--muted); font-size: 10px; width: 10px; transition: transform .15s; }

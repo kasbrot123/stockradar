@@ -130,6 +130,7 @@ def status():
         interval=settings.get("check_interval"),
         home_currency=settings.get("home_currency"),
         example_password=config.PASSWORD_IS_EXAMPLE,
+        app_version=config.VERSION,
     )
 
 

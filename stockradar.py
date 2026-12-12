@@ -37,7 +37,8 @@ def main():
         log.warning("STOCKRADAR_PASSWORD is not set: the web UI is open to everyone who can reach it.")
     elif config.PASSWORD_IS_EXAMPLE:
         log.warning("STOCKRADAR_PASSWORD is still the example password '%s': please change it.", config.EXAMPLE_PASSWORD)
-    log.info("Web UI on http://%s:%d, notifications to %s", config.HOST, config.PORT, settings.get("notify_url"))
+    log.info("Stockradar %s, web UI on http://%s:%d, notifications to %s",
+             config.VERSION, config.HOST, config.PORT, settings.get("notify_url"))
 
     try:
         from waitress import serve

@@ -19,6 +19,11 @@ COPY stockradar.py .
 COPY radar ./radar
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 
+# Set by the GitHub workflow; shown on the settings page. Kept late so a new
+# version number does not invalidate the cached layers above.
+ARG VERSION=dev
+ENV STOCKRADAR_VERSION=$VERSION
+
 # /data holds database and cache. The entrypoint makes it writable and then
 # drops root: the app runs as PUID:PGID (default 1000:1000).
 VOLUME /data

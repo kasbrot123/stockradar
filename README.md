@@ -195,9 +195,11 @@ docker compose pull
 docker compose up -d
 ```
 
-`latest` always follows the newest version. To stay on a version, use its
-number in `docker-compose.yml`, e.g. `ghcr.io/kasbrot123/stockradar:1` (all
-1.x updates) or `:1.0.0` (exactly that version).
+Every change on `main` becomes a new version automatically (1.0.0, 1.0.1, ...),
+but only if the image passed a smoke test: it must start, answer, create its
+database and accept the login. `latest` always points to the newest version
+that passed. To stay on a version, use its number in `docker-compose.yml`, e.g.
+`ghcr.io/kasbrot123/stockradar:1.0.3`. The settings page shows the running version.
 
 To build the image yourself instead, clone the repository and run
 `docker compose up -d --build` in it.
@@ -287,4 +289,7 @@ sudo systemctl enable --now stockradar
 - `radar/web.py`: JSON API
 - `radar/static/`: web UI (`index.html`, `app.css`, `app.js`)
 - `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`, `.env.example`: container setup
-- `.github/workflows/docker.yml`: builds and publishes the image on every push to `main`
+- `.github/workflows/docker.yml`: on every push to `main`: build, smoke test,
+  then publish as the next version and `latest`
+- `scripts/smoke-test.sh`: the smoke test; runs locally too:
+  `docker build -t stockradar:smoke . && bash scripts/smoke-test.sh stockradar:smoke`

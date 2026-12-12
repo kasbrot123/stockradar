@@ -117,6 +117,7 @@ function renderStatus() {
   $("#status-text").textContent = text;
   $("#th-home").textContent = "IN " + home();
   $("#pw-warning").hidden = !status.example_password;
+  $("#version").textContent = status.app_version === "dev" ? "Entwicklungsversion" : `v${status.app_version}`;
 }
 
 function tickClock() {
@@ -204,15 +205,15 @@ function stockRow(s) {
   const err = s.last_error ? `<span class="warn" title="${esc(s.last_error)}">⚠ </span>` : "";
   return `<div class="srow ${expanded.has(s.id) ? "open" : ""} ${s.active ? "" : "paused"}" data-stock="${s.id}">
     <div class="srow-main" data-action="toggle">
-      <div class="sym">
-        <label class="sw sw-stock" title="${s.active ? "Aktiv – klicken zum Pausieren" : "Pausiert – klicken zum Aktivieren"}"><input type="checkbox" data-stock-active ${s.active ? "checked" : ""}><span></span></label>
-        <span class="caret">▶</span><b>${esc(s.ticker)}</b><span class="nm">${esc(s.name)}</span>
-      </div>
+      <div class="sym"><span class="caret">▶</span><b>${esc(s.ticker)}</b><span class="nm">${esc(s.name)}</span></div>
       <div class="r price">${num(p)}<small>${esc(s.currency || "")}</small></div>
       <div class="r">${chg == null ? "–" : `<span class="chg ${chg >= 0 ? "up" : "down"}">${signed(chg)}%</span>`}</div>
       <div class="r c-home">${homeVal == null ? "" : `${num(homeVal)}<small>${esc(h)}</small>`}</div>
       <div class="range">${range}</div>
-      <div class="chips">${s.rules.map((r) => chip(r, s)).join("") || '<span class="muted small">KEINE REGELN</span>'}</div>
+      <div class="chips">
+        <label class="sw sw-stock" title="${s.active ? "Aktiv – klicken zum Pausieren" : "Pausiert – klicken zum Aktivieren"}"><input type="checkbox" data-stock-active ${s.active ? "checked" : ""}><span></span></label>
+        ${s.rules.map((r) => chip(r, s)).join("") || '<span class="muted small">KEINE REGELN</span>'}
+      </div>
       <div class="r c-time">${s.active ? err + fmtTime(s.last_checked) : "PAUSIERT"}</div>
     </div>
     ${expanded.has(s.id) ? detail(s) : ""}

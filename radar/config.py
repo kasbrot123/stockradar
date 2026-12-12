@@ -13,6 +13,7 @@ def _env(name, default):
     return value if value not in (None, "") else default
 
 
+VERSION = _env("STOCKRADAR_VERSION", "dev")
 DB_PATH = _env("STOCKRADAR_DB", "stockradar.db")
 LEGACY_JSON = _env("STOCKRADAR_LEGACY_JSON", "aktien_config.json")
 
