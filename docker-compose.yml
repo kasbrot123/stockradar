@@ -1,3 +1,6 @@
+# Your own settings (password, time zone, ...) go into a file ".env" next to
+# this one: copy .env.example to .env and edit it. Docker Compose reads .env
+# automatically. Without .env, the defaults after ":-" below are used.
 services:
   stockradar:
     # Prebuilt image from GitHub. Without it (or with `--build`), Compose builds
@@ -7,21 +10,15 @@ services:
     container_name: stockradar
     restart: unless-stopped
     ports:
-      - "7337:7337"
+      - "${STOCKRADAR_PORT:-7337}:7337"
     environment:
-      # Login for the web UI. CHANGE THE PASSWORD before the first start!
-      STOCKRADAR_USER: broker
-      STOCKRADAR_PASSWORD: changepassword1
+      STOCKRADAR_USER: ${STOCKRADAR_USER:-broker}
+      STOCKRADAR_PASSWORD: ${STOCKRADAR_PASSWORD:-changepassword1}
       STOCKRADAR_PORT: 7337
-      # Your time zone, used for {date} and {time} in messages.
-      TZ: Europe/Berlin
-      # Owner of the files in ./data (your user: run `id` on Linux).
-      PUID: 1000
-      PGID: 1000
-      # Initial notification URL, example only: replace 0.0.0.0 with the IP of the
-      # machine running your notification service (can also be changed later on
-      # the settings page). Inside the container, 127.0.0.1 is the container itself.
-      STOCKRADAR_NOTIFY_URL: http://0.0.0.0:3030/send
+      TZ: ${TZ:-Europe/Berlin}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      STOCKRADAR_NOTIFY_URL: ${STOCKRADAR_NOTIFY_URL:-http://0.0.0.0:3030/send}
     volumes:
       # database and cache, in the folder "data" next to this file
       - ./data:/data

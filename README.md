@@ -44,6 +44,8 @@ Alerts that could not be delivered are retried on the next checks (up to 10 time
 
 The switch in front of each ticker pauses the whole stock: it is not checked
 anymore, and its rules keep their settings for when you switch it on again.
+"Inaktive ausblenden" above the list hides paused stocks and stocks without
+any active rule.
 
 **Check interval:** default 10 minutes, minimum 1 minute. Use 5 minutes or more:
 Yahoo Finance has no official limit, but blocks for a while after too many
@@ -160,15 +162,15 @@ After starting, open `http://<server>:7337` (on the same computer:
 ### Docker
 
 A ready-made image for x86 and ARM (Raspberry Pi, most NAS) is published at
-`ghcr.io/kasbrot123/stockradar`. You only need the compose file:
+`ghcr.io/kasbrot123/stockradar`. You only need two files:
 
 ```
 mkdir stockradar && cd stockradar
 curl -O https://raw.githubusercontent.com/kasbrot123/stockradar/main/docker-compose.yml
-docker compose up -d
+curl -o .env https://raw.githubusercontent.com/kasbrot123/stockradar/main/.env.example
 ```
 
-Before the first start, edit `docker-compose.yml`:
+Edit `.env` before the first start, then run `docker compose up -d`:
 
 - `STOCKRADAR_PASSWORD`: replace the example password `changepassword1`.
   As long as it is in use, the web UI shows a red warning. The user name is
@@ -176,6 +178,11 @@ Before the first start, edit `docker-compose.yml`:
 - `TZ`: your time zone.
 - `PUID` / `PGID` (Linux/NAS): the user that should own the files in `./data`.
   `id` shows yours; the default 1000 is the first user on most Linux systems.
+- `STOCKRADAR_PORT`: the port on this machine, if 7337 is already taken.
+
+Your settings live only in `.env`, so `docker-compose.yml` can be replaced by a
+newer version without losing them. Keep `.env` private: it contains your password.
+In a clone of this repository, `.env` is ignored by git.
 
 Database and cache are stored in the folder `data` next to `docker-compose.yml`.
 They survive updates and `docker compose down`; back up this folder to keep
@@ -197,7 +204,7 @@ To build the image yourself instead, clone the repository and run
 
 Logs: `docker compose logs -f`
 
-**Notification URL:** `http://0.0.0.0:3030/send` in `docker-compose.yml` is
+**Notification URL:** `http://0.0.0.0:3030/send` in `.env` is
 only an example; enter the IP address of the machine running your notification
 service (e.g. `http://192.168.1.20:3030/send`), there or later on the settings
 page. Inside the container, `127.0.0.1` and `localhost` mean the container
@@ -244,7 +251,7 @@ the owner of the files in `./data` (default `1000`).
 Set a password if the server is reachable by others, and do not expose the UI
 to the internet directly.
 
-With Docker, set them under `environment:` in `docker-compose.yml`.
+With Docker, set them in `.env` (see `.env.example`).
 
 ### systemd service (Linux without Docker)
 
@@ -279,5 +286,5 @@ sudo systemctl enable --now stockradar
 - `radar/db.py`: SQLite schema, migrations, JSON import
 - `radar/web.py`: JSON API
 - `radar/static/`: web UI (`index.html`, `app.css`, `app.js`)
-- `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`: container setup
+- `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh`, `.env.example`: container setup
 - `.github/workflows/docker.yml`: builds and publishes the image on every push to `main`

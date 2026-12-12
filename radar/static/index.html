@@ -26,7 +26,7 @@
 <div class="tape" id="tape" hidden><div class="tape-track" id="tape-track"></div></div>
 <div class="alert" id="pw-warning" hidden>
   <b>⚠ BEISPIEL-PASSWORT AKTIV</b>
-  <span>Bitte <code>STOCKRADAR_PASSWORD</code> in der <code>docker-compose.yml</code> ändern und mit <code>docker compose up -d</code> neu starten.</span>
+  <span>Bitte <code>STOCKRADAR_PASSWORD</code> in der Datei <code>.env</code> ändern und mit <code>docker compose up -d</code> neu starten.</span>
 </div>
 
 <main>
@@ -70,6 +70,13 @@
       </div>
     </form>
 
+    <div class="toolbar">
+      <span id="count" class="muted small"></span>
+      <label class="toggle" title="Inaktiv = pausiert oder keine aktive Regel mehr">
+        <span class="sw"><input type="checkbox" id="hide-inactive"><span></span></span>
+        INAKTIVE AUSBLENDEN
+      </label>
+    </div>
     <div class="watchlist" id="watchlist">
       <div class="thead">
         <span>SYMBOL</span><span class="r">KURS</span><span class="r">TAG</span><span class="r c-home" id="th-home">IN EUR</span>

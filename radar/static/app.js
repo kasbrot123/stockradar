@@ -158,10 +158,27 @@ function renderWatchlist() {
     return;
   }
   pendingRender = false;
-  $("#rows").innerHTML = stocks.length
-    ? stocks.map(stockRow).join("")
-    : '<div class="empty">NOCH KEINE WERTE · OBEN SUCHEN UND HINZUFÜGEN</div>';
+  const visible = hideInactive ? stocks.filter((s) => !isInactive(s)) : stocks;
+  const hidden = stocks.length - visible.length;
+  $("#count").textContent = `${visible.length} ${visible.length === 1 ? "WERT" : "WERTE"}`
+    + (hidden ? ` · ${hidden} INAKTIVE AUSGEBLENDET` : "");
+  let empty = '<div class="empty">NOCH KEINE WERTE · OBEN SUCHEN UND HINZUFÜGEN</div>';
+  if (hidden) empty = '<div class="empty">ALLE WERTE SIND INAKTIV · FILTER AUSSCHALTEN, UM SIE ZU SEHEN</div>';
+  $("#rows").innerHTML = visible.length ? visible.map(stockRow).join("") : empty;
 }
+
+/** Inactive = paused, or none of its rules is active anymore (e.g. fixed limits that fired). */
+function isInactive(s) {
+  return !s.active || !s.rules.some((r) => r.active);
+}
+
+let hideInactive = localStorage.getItem("hideInactive") === "1";
+$("#hide-inactive").checked = hideInactive;
+$("#hide-inactive").addEventListener("change", (ev) => {
+  hideInactive = ev.target.checked;
+  localStorage.setItem("hideInactive", hideInactive ? "1" : "0");
+  renderWatchlist();
+});
 
 function currencyOptions(s, selected) {
   const list = [...new Set([s.currency, home(), selected].filter(Boolean))];

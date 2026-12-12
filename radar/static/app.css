@@ -183,6 +183,9 @@ label.block { margin-bottom: 10px; }
 .new-head b { color: var(--amber); }
 
 /* ---------------------------------------------------------------- watchlist */
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 6px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; letter-spacing: .08em; cursor: pointer; }
+.toggle:has(input:checked) { color: var(--amber); }
 .watchlist { background: var(--panel); border: 1px solid var(--line); }
 .thead, .srow-main {
   display: grid; align-items: center; gap: 14px;
